@@ -6,10 +6,9 @@ import "katex/dist/katex.min.css";
 import { ApolloClientProvider } from "@/providers/apollo-provider";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "sonner";
+import { SITE_URL as siteUrl } from "@/lib/site";
 
 const inter = Inter({ subsets: ["latin"] });
-
-const siteUrl = "https://saidxonov.academy";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
