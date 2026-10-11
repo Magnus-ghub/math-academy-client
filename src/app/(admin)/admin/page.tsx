@@ -1,15 +1,20 @@
 "use client";
 
+import { useState } from "react";
 import { useQuery } from "@apollo/client/react";
 import { Users, BookOpen, CreditCard, Flag, TrendingUp } from "lucide-react";
 import { GET_ALL_USERS } from "@/lib/graphql/user";
 import { GET_ALL_TESTS } from "@/lib/graphql/test";
 import { GET_ALL_PAYMENTS } from "@/lib/graphql/payment";
+import { GET_ALL_GROUPS } from "@/lib/graphql/group";
+import GroupExpiryAlert from "@/components/admin/GroupExpiryAlert";
 
 export default function AdminDashboardPage() {
   const { data: usersData } = useQuery<{ getAllUsers: any[] }>(GET_ALL_USERS);
   const { data: testsData } = useQuery<{ getAllTests: any[] }>(GET_ALL_TESTS);
   const { data: paymentsData } = useQuery<{ getAllPayments: any[] }>(GET_ALL_PAYMENTS);
+  const { data: groupsData } = useQuery<{ getAllGroups: any[] }>(GET_ALL_GROUPS);
+  const [now] = useState(() => Date.now());
 
   const users = usersData?.getAllUsers || [];
   const tests = testsData?.getAllTests || [];
@@ -41,6 +46,8 @@ export default function AdminDashboardPage() {
         <h1 className="text-2xl font-bold">Admin Dashboard</h1>
         <p className="text-muted-foreground text-sm">Loyiha umumiy ko'rinishi</p>
       </div>
+
+      <GroupExpiryAlert groups={groupsData?.getAllGroups ?? []} now={now} />
 
       {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">

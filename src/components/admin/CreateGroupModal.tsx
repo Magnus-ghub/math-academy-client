@@ -5,6 +5,8 @@ import { useMutation } from "@apollo/client/react";
 import { X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import TelegramChatPicker from "@/components/admin/TelegramChatPicker";
+import GroupEndDateField from "@/components/admin/GroupEndDateField";
+import { endOfDayIso } from "@/lib/groupDuration";
 import { CREATE_GROUP } from "@/lib/graphql/group";
 import { toast } from "sonner";
 
@@ -18,7 +20,7 @@ export default function CreateGroupModal({ onClose, onSuccess }: Props) {
     groupName: "",
     groupType: "DTM",
     telegramChatId: "",
-    durationMonths: 3,
+    endDate: "",
     groupDesc: "",
   });
 
@@ -37,8 +39,11 @@ export default function CreateGroupModal({ onClose, onSuccess }: Props) {
     createGroup({
       variables: {
         input: {
-          ...form,
-          durationMonths: Number(form.durationMonths),
+          groupName: form.groupName,
+          groupType: form.groupType,
+          telegramChatId: form.telegramChatId,
+          groupDesc: form.groupDesc,
+          endDate: endOfDayIso(form.endDate),
         },
       },
     });
@@ -83,16 +88,10 @@ export default function CreateGroupModal({ onClose, onSuccess }: Props) {
               onChange={(chatId) => setForm({ ...form, telegramChatId: chatId })}
             />
           </div>
-          <div>
-            <label className="text-sm font-medium mb-1.5 block">Davomiylik (oy) *</label>
-            <Input
-              type="number"
-              min={1}
-              max={6}
-              value={form.durationMonths}
-              onChange={(e) => setForm({ ...form, durationMonths: Number(e.target.value) })}
-            />
-          </div>
+          <GroupEndDateField
+            value={form.endDate}
+            onChange={(endDate) => setForm({ ...form, endDate })}
+          />
           <div>
             <label className="text-sm font-medium mb-1.5 block">Tavsif</label>
             <Input
@@ -106,7 +105,12 @@ export default function CreateGroupModal({ onClose, onSuccess }: Props) {
         <div className="flex gap-3 mt-6">
           <button
             onClick={handleSubmit}
-            disabled={loading || !form.groupName || !form.telegramChatId}
+            disabled={
+              loading ||
+              !form.groupName ||
+              !form.telegramChatId ||
+              !form.endDate
+            }
             className="flex-1 bg-primary text-white py-2.5 rounded-xl text-sm font-medium hover:bg-primary/90 disabled:opacity-40 transition-colors"
           >
             {loading ? "Yaratilmoqda..." : "Yaratish"}

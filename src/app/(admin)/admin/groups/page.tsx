@@ -6,13 +6,19 @@ import { Plus, Users, Calendar, Power, UserPlus, Pencil } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import {
   GET_ALL_GROUPS,
-  CREATE_GROUP,
   UPDATE_GROUP,
 } from "@/lib/graphql/group";
 import CreateGroupModal from "@/components/admin/CreateGroupModal";
 import EditGroupModal from "@/components/admin/EditGroupModal";
 import AddUserToGroupModal from "@/components/admin/AddUserToGroupModal";
 import ConfirmModal from "@/components/admin/ConfirmModal";
+import GroupExpiryAlert from "@/components/admin/GroupExpiryAlert";
+import {
+  describeGroupEndStatus,
+  formatGroupDuration,
+  getGroupEndStatus,
+  needsAttention,
+} from "@/lib/groupDuration";
 
 const groupTypeColors: Record<string, string> = {
   DTM: "bg-primary/10 text-primary",
@@ -24,36 +30,22 @@ const groupTypeColors: Record<string, string> = {
 export default function AdminGroupsPage() {
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("ALL");
+  const [statusFilter, setStatusFilter] = useState<"ACTIVE" | "INACTIVE">("ACTIVE");
   const [showModal, setShowModal] = useState(false);
   const [addMemberGroup, setAddMemberGroup] = useState<any>(null);
   const [editGroup, setEditGroup] = useState<any>(null);
   const [confirmGroupId, setConfirmGroupId] = useState<string | null>(null);
-  const [form, setForm] = useState({
-    groupName: "",
-    groupType: "DTM",
-    telegramChatId: "",
-    durationMonths: 3,
-    groupDesc: "",
-  });
+  // Sahifa ochilgan payt — qolgan kunlar shunga nisbatan hisoblanadi
+  const [now] = useState(() => Date.now());
 
+  // Yopilgan guruhlar ham olinadi — ularni ko'rish va qayta ochish uchun
   const { data, loading, refetch } = useQuery<{ getAllGroups: any[] }>(
     GET_ALL_GROUPS,
+    { variables: { includeInactive: true } },
   );
   const groups = data?.getAllGroups || [];
-
-  const [createGroup, { loading: creating }] = useMutation(CREATE_GROUP, {
-    onCompleted: () => {
-      refetch();
-      setShowModal(false);
-      setForm({
-        groupName: "",
-        groupType: "DTM",
-        telegramChatId: "",
-        durationMonths: 3,
-        groupDesc: "",
-      });
-    },
-  });
+  const activeGroups = groups.filter((g) => g.groupStatus === "ACTIVE");
+  const inactiveCount = groups.length - activeGroups.length;
 
   const [updateGroup] = useMutation(UPDATE_GROUP, {
     onCompleted: () => refetch(),
@@ -64,19 +56,9 @@ export default function AdminGroupsPage() {
       .toLowerCase()
       .includes(search.toLowerCase());
     const matchType = typeFilter === "ALL" || g.groupType === typeFilter;
-    return matchSearch && matchType;
+    const matchStatus = g.groupStatus === statusFilter;
+    return matchSearch && matchType && matchStatus;
   });
-
-  const handleCreate = () => {
-    createGroup({
-      variables: {
-        input: {
-          ...form,
-          durationMonths: Number(form.durationMonths),
-        },
-      },
-    });
-  };
 
   const handleToggleStatus = (group: any) => {
     updateGroup({
@@ -118,6 +100,8 @@ export default function AdminGroupsPage() {
         </button>
       </div>
 
+      <GroupExpiryAlert groups={activeGroups} now={now} onExtend={setEditGroup} />
+
       {/* Create form */}
       {showModal && (
         <CreateGroupModal
@@ -134,6 +118,26 @@ export default function AdminGroupsPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
+        </div>
+        <div className="flex gap-1 p-1 rounded-lg bg-muted shrink-0">
+          {(
+            [
+              ["ACTIVE", "Faol"],
+              ["INACTIVE", `Yopilgan${inactiveCount ? ` (${inactiveCount})` : ""}`],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              onClick={() => setStatusFilter(value)}
+              className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                statusFilter === value
+                  ? "bg-background shadow-sm text-foreground"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
         </div>
         <div className="flex gap-2">
           {["ALL", "MILLIY_SERTIFIKAT", "ATTESTATSIYA", "SAT", "DTM" ].map(
@@ -165,10 +169,19 @@ export default function AdminGroupsPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {filtered.map((group: any) => (
+          {filtered.map((group: any) => {
+            const endStatus = getGroupEndStatus(group, now);
+            const attention = needsAttention(endStatus);
+            return (
             <div
               key={group.id}
-              className="bg-background rounded-2xl border border-border p-5 hover:shadow-md transition-all"
+              className={`bg-background rounded-2xl border p-5 hover:shadow-md transition-all ${
+                endStatus.kind === "ended"
+                  ? "border-red-300"
+                  : attention
+                    ? "border-amber-300"
+                    : "border-border"
+              }`}
             >
               <div className="flex items-start justify-between mb-4">
                 <div>
@@ -210,7 +223,20 @@ export default function AdminGroupsPage() {
                 </div>
                 <div className="flex items-center gap-2">
                   <Calendar className="w-4 h-4" />
-                  <span>{group.durationMonths} oy davomiylik</span>
+                  <span>{formatGroupDuration(group)}</span>
+                  {endStatus.kind !== "no-date" && (
+                    <span
+                      className={`ml-auto text-xs font-medium px-2 py-0.5 rounded-full ${
+                        endStatus.kind === "ended"
+                          ? "bg-red-100 text-red-700"
+                          : endStatus.kind === "soon"
+                            ? "bg-amber-100 text-amber-800"
+                            : "bg-muted text-muted-foreground"
+                      }`}
+                    >
+                      {describeGroupEndStatus(endStatus)}
+                    </span>
+                  )}
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="font-mono text-xs">
@@ -232,7 +258,8 @@ export default function AdminGroupsPage() {
                 </button>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
 

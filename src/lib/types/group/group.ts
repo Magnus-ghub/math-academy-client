@@ -6,7 +6,8 @@ export interface Group {
   groupStatus: GroupStatus;
   groupName: string;
   telegramChatId: string;
-  durationMonths: number;
+  durationMonths: number | null;
+  endDate: string | null;
   groupDesc?: string;
   memberCount: number;
   endedAt?: string;

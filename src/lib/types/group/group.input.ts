@@ -4,6 +4,6 @@ export interface GroupInput {
   groupType: GroupType;
   groupName: string;
   telegramChatId: string;
-  durationMonths: number;
+  endDate: string;
   groupDesc?: string;
 }

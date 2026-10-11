@@ -5,6 +5,8 @@ import { useMutation } from "@apollo/client/react";
 import { X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import TelegramChatPicker from "@/components/admin/TelegramChatPicker";
+import GroupEndDateField from "@/components/admin/GroupEndDateField";
+import { endOfDayIso, toDateInputValue } from "@/lib/groupDuration";
 import { UPDATE_GROUP } from "@/lib/graphql/group";
 import { toast } from "sonner";
 
@@ -13,7 +15,7 @@ interface Props {
     id: string;
     groupName: string;
     groupDesc?: string;
-    durationMonths: number;
+    endDate?: string | null;
     telegramChatId?: string;
   };
   onClose: () => void;
@@ -21,10 +23,11 @@ interface Props {
 }
 
 export default function EditGroupModal({ group, onClose, onSuccess }: Props) {
+  const initialEndDate = group.endDate ? toDateInputValue(group.endDate) : "";
   const [form, setForm] = useState({
     groupName: group.groupName,
     groupDesc: group.groupDesc ?? "",
-    durationMonths: group.durationMonths,
+    endDate: initialEndDate,
     telegramChatId: group.telegramChatId ?? "",
   });
 
@@ -44,8 +47,12 @@ export default function EditGroupModal({ group, onClose, onSuccess }: Props) {
       variables: {
         groupId: group.id,
         input: {
-          ...form,
-          durationMonths: Number(form.durationMonths),
+          groupName: form.groupName,
+          groupDesc: form.groupDesc,
+          telegramChatId: form.telegramChatId,
+          // Sana faqat o'zgartirilganda yuboriladi — muddati o'tgan guruhning
+          // nomini tahrirlashda eski (o'tgan) sana rad etilmasligi uchun
+          ...(form.endDate !== initialEndDate && { endDate: endOfDayIso(form.endDate) }),
         },
       },
     });
@@ -78,18 +85,10 @@ export default function EditGroupModal({ group, onClose, onSuccess }: Props) {
               onChange={(chatId) => setForm({ ...form, telegramChatId: chatId })}
             />
           </div>
-          <div>
-            <label className="text-sm font-medium mb-1.5 block">Davomiylik (oy) *</label>
-            <Input
-              type="number"
-              min={1}
-              max={6}
-              value={form.durationMonths}
-              onChange={(e) => setForm({ ...form, durationMonths: Number(e.target.value) })}
-              onWheel={(e) => e.currentTarget.blur()}
-              className="[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-            />
-          </div>
+          <GroupEndDateField
+            value={form.endDate}
+            onChange={(endDate) => setForm({ ...form, endDate })}
+          />
           <div>
             <label className="text-sm font-medium mb-1.5 block">Tavsif</label>
             <Input
@@ -103,7 +102,7 @@ export default function EditGroupModal({ group, onClose, onSuccess }: Props) {
         <div className="flex gap-3 mt-6">
           <button
             onClick={handleSubmit}
-            disabled={loading || !form.groupName}
+            disabled={loading || !form.groupName || !form.endDate}
             className="flex-1 bg-primary text-white py-2.5 rounded-xl text-sm font-medium hover:bg-primary/90 disabled:opacity-40 transition-colors"
           >
             {loading ? "Saqlanmoqda..." : "Saqlash"}

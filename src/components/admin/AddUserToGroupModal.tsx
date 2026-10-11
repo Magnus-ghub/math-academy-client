@@ -11,6 +11,7 @@ import {
   GET_GROUP_MEMBER_IDS,
 } from "@/lib/graphql/group";
 import { toast } from "sonner";
+import { formatDate, formatGroupDuration } from "@/lib/groupDuration";
 
 const roleLabels: Record<string, string> = {
   STUDENT: "Talaba",
@@ -29,7 +30,8 @@ const roleColors: Record<string, string> = {
 interface Group {
   id: string;
   groupName: string;
-  durationMonths: number;
+  durationMonths?: number | null;
+  endDate?: string | null;
 }
 
 interface Props {
@@ -42,6 +44,7 @@ type Tab = "add" | "members";
 
 export default function AddUserToGroupModal({ group, onClose, onAdded }: Props) {
   const [tab, setTab] = useState<Tab>("members");
+  const [now] = useState(() => Date.now());
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
@@ -115,7 +118,7 @@ export default function AddUserToGroupModal({ group, onClose, onAdded }: Props) 
           <div>
             <h2 className="font-semibold">{group.groupName}</h2>
             <p className="text-xs text-muted-foreground mt-0.5">
-              {members.length} a'zo · {group.durationMonths} oy
+              {members.length} a'zo · {formatGroupDuration(group)}
             </p>
           </div>
           <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-muted transition-colors">
@@ -165,8 +168,10 @@ export default function AddUserToGroupModal({ group, onClose, onAdded }: Props) 
               </div>
             ) : (
               <ul className="divide-y divide-border">
-                {members.map((member: any) => (
-                  <li key={member.id} className="flex items-center gap-3 px-4 py-3 hover:bg-muted/30 transition-colors">
+                {members.map((member: any) => {
+                  const isExpired = new Date(member.expiresAt).getTime() <= now;
+                  return (
+                  <li key={member.id} className={`flex items-center gap-3 px-4 py-3 hover:bg-muted/30 transition-colors ${isExpired ? "opacity-60" : ""}`}>
                     <div className="w-9 h-9 rounded-full bg-primary/15 flex items-center justify-center text-primary font-bold text-sm shrink-0">
                       {member.userName?.[0]?.toUpperCase() || "U"}
                     </div>
@@ -174,8 +179,9 @@ export default function AddUserToGroupModal({ group, onClose, onAdded }: Props) 
                       <p className="text-sm font-medium truncate">
                         {member.userName || "—"} {member.userLastName || ""}
                       </p>
-                      <p className="text-xs text-muted-foreground">
-                        Tugashi: {new Date(member.expiresAt).toLocaleDateString("uz-UZ")}
+                      <p className={`text-xs ${isExpired ? "text-red-600" : "text-muted-foreground"}`}>
+                        {isExpired ? "Muddati tugagan: " : "Tugashi: "}
+                        {formatDate(member.expiresAt)}
                       </p>
                     </div>
                     <span className={`text-xs px-2 py-0.5 rounded-full font-medium shrink-0 ${roleColors[member.userRole]}`}>
@@ -196,7 +202,8 @@ export default function AddUserToGroupModal({ group, onClose, onAdded }: Props) 
                       }
                     </button>
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             )}
           </div>

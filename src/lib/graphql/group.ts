@@ -14,8 +14,8 @@ export const GET_MY_GROUPS = gql`
 `;
 
 export const GET_ALL_GROUPS = gql`
-  query GetAllGroups {
-    getAllGroups {
+  query GetAllGroups($includeInactive: Boolean) {
+    getAllGroups(includeInactive: $includeInactive) {
       id
       groupName
       groupDesc
@@ -23,6 +23,7 @@ export const GET_ALL_GROUPS = gql`
       groupStatus
       telegramChatId
       durationMonths
+      endDate
       memberCount
       createdAt
     }
@@ -38,6 +39,7 @@ export const CREATE_GROUP = gql`
       groupStatus
       telegramChatId
       durationMonths
+      endDate
     }
   }
 `;
@@ -50,6 +52,7 @@ export const UPDATE_GROUP = gql`
       groupDesc
       groupStatus
       durationMonths
+      endDate
       telegramChatId
     }
   }
