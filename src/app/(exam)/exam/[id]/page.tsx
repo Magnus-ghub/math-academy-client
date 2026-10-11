@@ -29,6 +29,21 @@ import { MathLiveInput } from "@/components/MathLiveInput";
 import { parseSprAnswer, splitTwoPartText } from "@/lib/utils";
 import { toast } from "sonner";
 import { useAuthStore } from "@/lib/store/auth.store";
+import {
+  examSessionKey,
+  loadExamSession,
+  saveExamSession,
+  clearExamSession,
+  pruneStaleExamSessions,
+  type ExamSessionBase,
+} from "@/lib/exam-session";
+
+interface ExamSession extends ExamSessionBase {
+  answers: Record<string, number | string>;
+  answersB: Record<string, string>;
+  flagged: string[];
+  currentIndex: number;
+}
 
 // Bir nechta MATCHING savol (bir xil "section") bitta umumiy javob bankini
 // ko'rsatib, bitta navigatsiya qadamiga birlashtiriladi — SINGLE/TWO_PART
@@ -59,7 +74,7 @@ function ExamPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const isRetake = searchParams.get("retake") === "1";
-  const { isAuthenticated, hasHydrated } = useAuthStore();
+  const { isAuthenticated, hasHydrated, user } = useAuthStore();
 
   const [answers, setAnswers] = useState<Record<string, number | string>>({});
   const [answersB, setAnswersB] = useState<Record<string, string>>({});
@@ -68,7 +83,6 @@ function ExamPageContent() {
   const [isFinished, setIsFinished] = useState(false);
   const [submitError, setSubmitError] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
-  const [startTime] = useState(Date.now());
   const [currentIndex, setCurrentIndex] = useState(0);
   const [showGrid, setShowGrid] = useState(false);
   const [showCalc, setShowCalc] = useState(false);
@@ -88,6 +102,13 @@ function ExamPageContent() {
   // paytdagi (deyarli bo'sh) javoblarni "eslab qolib", talaba keyinchalik
   // bergan javoblarini e'tiborsiz qoldirib yuboradi.
   const doSubmitRef = useRef<() => void>(() => {});
+  // Sahifa yangilanganda tiklanadigan holat — taymer endi "qancha qoldi"ni
+  // emas, tugash vaqtini (deadline) saqlaydi, shuning uchun yangilash
+  // vaqtni qaytarib bermaydi.
+  const sessionKey = user?.id && id ? examSessionKey(user.id, id, isRetake) : null;
+  const [sessionReady, setSessionReady] = useState(false);
+  const deadlineRef = useRef<number | null>(null);
+  const startedAtRef = useRef(0);
 
   const { data: attemptData, loading: attemptLoading } = useQuery<{ checkMyAttempt: any }>(
     CHECK_MY_ATTEMPT,
@@ -117,6 +138,7 @@ function ExamPageContent() {
 
   const [submitTest] = useMutation(SUBMIT_TEST, {
     onCompleted: (data: any) => {
+      if (sessionKey) clearExamSession(sessionKey);
       router.push(`/dashboard/results/${data.submitTest.id}`);
     },
     onError: () => {
@@ -252,26 +274,65 @@ function ExamPageContent() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [showConfirm, showGrid, showCalc, showRef, reportTarget, isLast, totalSteps]);
 
+  // Test va urinish ma'lumotlari kelgach, saqlangan sessiyani tiklaymiz
+  // (yoki yangisini boshlaymiz). Vaqt yangilash paytida tugab qolgan bo'lsa,
+  // timeLeft 0 bo'ladi va pastdagi taymer birinchi tikdayoq tiklangan
+  // javoblar bilan avtomatik yuboradi.
   useEffect(() => {
-    if (test?.duration && timeLeft === 0) {
-      setTimeLeft(test.duration * 60);
+    if (sessionReady || !sessionKey || !test || totalQuestions === 0) return;
+    if (attemptLoading) return;
+    if (attemptData?.checkMyAttempt) {
+      clearExamSession(sessionKey);
+      return;
     }
-  }, [test]);
+    pruneStaleExamSessions();
+    const now = Date.now();
+    const saved = loadExamSession<ExamSession>(sessionKey);
+    if (saved) {
+      setAnswers(saved.answers ?? {});
+      setAnswersB(saved.answersB ?? {});
+      setFlagged(new Set(saved.flagged ?? []));
+      setCurrentIndex(saved.currentIndex ?? 0);
+      startedAtRef.current = saved.startedAt;
+      deadlineRef.current = saved.deadline;
+    } else {
+      startedAtRef.current = now;
+      deadlineRef.current = test.duration ? now + test.duration * 60 * 1000 : null;
+    }
+    if (deadlineRef.current !== null) {
+      setTimeLeft(Math.max(0, Math.ceil((deadlineRef.current - now) / 1000)));
+    }
+    setSessionReady(true);
+  }, [sessionReady, sessionKey, test, totalQuestions, attemptLoading, attemptData]);
 
   useEffect(() => {
-    if (isFinished || timeLeft <= 0) return;
+    if (!sessionReady || isFinished || !sessionKey) return;
+    saveExamSession<ExamSession>(sessionKey, {
+      startedAt: startedAtRef.current,
+      deadline: deadlineRef.current,
+      answers,
+      answersB,
+      flagged: [...flagged],
+      currentIndex,
+    });
+  }, [sessionReady, isFinished, sessionKey, answers, answersB, flagged, currentIndex]);
+
+  useEffect(() => {
+    if (!sessionReady || isFinished || deadlineRef.current === null) return;
+    // Qolgan vaqt haqiqiy soatdan hisoblanadi — brauzer fon tabdagi
+    // setInterval'ni sekinlashtiradi, oddiy "har tikda -1" bo'lsa talaba
+    // boshqa tabga o'tib qo'shimcha vaqt yutib olardi.
+    const deadline = deadlineRef.current;
     timerRef.current = setInterval(() => {
-      setTimeLeft((t) => {
-        if (t <= 1) {
-          clearInterval(timerRef.current!);
-          doSubmitRef.current();
-          return 0;
-        }
-        return t - 1;
-      });
+      const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      setTimeLeft(left);
+      if (left === 0) {
+        clearInterval(timerRef.current!);
+        doSubmitRef.current();
+      }
     }, 1000);
     return () => clearInterval(timerRef.current!);
-  }, [isFinished, timeLeft > 0]);
+  }, [sessionReady, isFinished]);
 
   const formatTime = (s: number) => {
     const m = Math.floor(s / 60)
@@ -286,10 +347,11 @@ function ExamPageContent() {
     setIsFinished(true);
     setSubmitError(false);
     clearInterval(timerRef.current!);
-    const duration = Math.floor((Date.now() - startTime) / 1000 / 60);
+    const duration = Math.floor((Date.now() - (startedAtRef.current || Date.now())) / 1000 / 60);
 
     if (isRetake) {
       // Qayta ishlash — natija hech qayerga yuborilmaydi, faqat mahalliy hisoblanadi
+      if (sessionKey) clearExamSession(sessionKey);
       setPracticeDuration(duration);
       return;
     }

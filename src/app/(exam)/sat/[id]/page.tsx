@@ -28,11 +28,27 @@ import { SprInput } from "@/components/SprInput";
 import { parseSprAnswer } from "@/lib/utils";
 import { toast } from "sonner";
 import { useAuthStore } from "@/lib/store/auth.store";
+import {
+  examSessionKey,
+  loadExamSession,
+  saveExamSession,
+  clearExamSession,
+  pruneStaleExamSessions,
+  type ExamSessionBase,
+} from "@/lib/exam-session";
 
 const MODULE_QUESTIONS = 22;
 const MODULE_TIME = 35 * 60; // 35 minutes in seconds
 
 type Module = 1 | 2;
+
+interface SatSession extends ExamSessionBase {
+  module: Module;
+  idx: number;
+  onBreak: boolean;
+  answers: Record<string, number | string>;
+  flagged: string[];
+}
 
 const OPTION_LETTERS = ["A", "B", "C", "D"] as const;
 
@@ -41,8 +57,7 @@ function SatExamPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const isRetake = searchParams.get("retake") === "1";
-  const { isAuthenticated, hasHydrated } = useAuthStore();
-  const [startTime] = useState(Date.now());
+  const { isAuthenticated, hasHydrated, user } = useAuthStore();
   const [practiceDuration, setPracticeDuration] = useState(0);
 
   // Core state
@@ -57,6 +72,13 @@ function SatExamPageContent() {
   // chaqiruv modul boshlangan paytdagi (deyarli bo'sh) javoblarni "eslab
   // qolib", talaba keyinchalik bergan javoblarini e'tiborsiz qoldirib yuboradi.
   const doSubmitRef = useRef<() => void>(() => {});
+  // Sahifa yangilanganda tiklanadigan holat — joriy modul taymerining
+  // tugash vaqti (deadline) saqlanadi, shuning uchun yangilash vaqtni
+  // qaytarib bermaydi. Tanaffusda deadline null bo'ladi.
+  const sessionKey = user?.id && id ? examSessionKey(user.id, id, isRetake) : null;
+  const [sessionReady, setSessionReady] = useState(false);
+  const deadlineRef = useRef<number | null>(null);
+  const startedAtRef = useRef(0);
 
   // UI overlays
   const [showCalc, setShowCalc] = useState(false);
@@ -95,6 +117,7 @@ function SatExamPageContent() {
 
   const [submitTest] = useMutation(SUBMIT_TEST, {
     onCompleted: (data: any) => {
+      if (sessionKey) clearExamSession(sessionKey);
       router.push(`/dashboard/results/${data.submitTest.id}`);
     },
     onError: () => {
@@ -136,27 +159,67 @@ function SatExamPageContent() {
     if (hasHydrated && !isAuthenticated) router.push("/login");
   }, [hasHydrated, isAuthenticated]);
 
-  // Timer — resets when module changes
+  // Test va urinish ma'lumotlari kelgach, saqlangan sessiyani tiklaymiz
+  // (yoki yangisini boshlaymiz). Modul vaqti yangilash paytida tugab qolgan
+  // bo'lsa, pastdagi taymer birinchi tikdayoq modulni yakunlaydi/yuboradi.
   useEffect(() => {
-    if (isFinished || showModuleBreak) return;
-    setTimeLeft(MODULE_TIME);
-  }, [module]);
+    if (sessionReady || !sessionKey || !test || totalLoaded === 0) return;
+    if (attemptLoading) return;
+    if (attemptData?.checkMyAttempt) {
+      clearExamSession(sessionKey);
+      return;
+    }
+    pruneStaleExamSessions();
+    const now = Date.now();
+    const saved = loadExamSession<SatSession>(sessionKey);
+    if (saved) {
+      setModule(saved.module ?? 1);
+      setIdx(saved.idx ?? 0);
+      setShowModuleBreak(!!saved.onBreak);
+      setAnswers(saved.answers ?? {});
+      setFlagged(new Set(saved.flagged ?? []));
+      startedAtRef.current = saved.startedAt;
+      deadlineRef.current = saved.deadline;
+    } else {
+      startedAtRef.current = now;
+      deadlineRef.current = now + MODULE_TIME * 1000;
+    }
+    if (deadlineRef.current !== null) {
+      setTimeLeft(Math.max(0, Math.ceil((deadlineRef.current - now) / 1000)));
+    }
+    setSessionReady(true);
+  }, [sessionReady, sessionKey, test, totalLoaded, attemptLoading, attemptData]);
 
   useEffect(() => {
-    if (isFinished || showModuleBreak) return;
+    if (!sessionReady || isFinished || !sessionKey) return;
+    saveExamSession<SatSession>(sessionKey, {
+      startedAt: startedAtRef.current,
+      deadline: deadlineRef.current,
+      module,
+      idx,
+      onBreak: showModuleBreak,
+      answers,
+      flagged: [...flagged],
+    });
+  }, [sessionReady, isFinished, sessionKey, module, idx, showModuleBreak, answers, flagged]);
+
+  useEffect(() => {
+    if (!sessionReady || isFinished || showModuleBreak || deadlineRef.current === null) return;
+    // Qolgan vaqt haqiqiy soatdan hisoblanadi — brauzer fon tabdagi
+    // setInterval'ni sekinlashtiradi, oddiy "har tikda -1" bo'lsa talaba
+    // boshqa tabga o'tib qo'shimcha vaqt yutib olardi.
+    const deadline = deadlineRef.current;
     timerRef.current = setInterval(() => {
-      setTimeLeft((t) => {
-        if (t <= 1) {
-          clearInterval(timerRef.current!);
-          if (module === 1) handleEndModule1(true);
-          else doSubmitRef.current();
-          return 0;
-        }
-        return t - 1;
-      });
+      const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+      setTimeLeft(left);
+      if (left === 0) {
+        clearInterval(timerRef.current!);
+        if (module === 1) handleEndModule1(true);
+        else doSubmitRef.current();
+      }
     }, 1000);
     return () => clearInterval(timerRef.current!);
-  }, [module, isFinished, showModuleBreak]);
+  }, [sessionReady, module, isFinished, showModuleBreak]);
 
   // Klaviaturaning chap/o'ng strelkalari — Back/Next tugmalariga bog'langan
   useEffect(() => {
@@ -207,12 +270,15 @@ function SatExamPageContent() {
 
   const handleEndModule1 = (auto = false) => {
     clearInterval(timerRef.current!);
+    deadlineRef.current = null;
     if (!auto) setShowModuleFinish(false);
     setShowModuleBreak(true);
     setIdx(0);
   };
 
   const handleStartModule2 = () => {
+    deadlineRef.current = Date.now() + MODULE_TIME * 1000;
+    setTimeLeft(MODULE_TIME);
     setShowModuleBreak(false);
     setModule(2);
     setIdx(0);
@@ -223,10 +289,11 @@ function SatExamPageContent() {
     setIsFinished(true);
     setSubmitError(false);
     clearInterval(timerRef.current!);
-    const duration = Math.floor((Date.now() - startTime) / 1000 / 60);
+    const duration = Math.floor((Date.now() - (startedAtRef.current || Date.now())) / 1000 / 60);
 
     if (isRetake) {
       // Qayta ishlash — natija hech qayerga yuborilmaydi, faqat mahalliy hisoblanadi
+      if (sessionKey) clearExamSession(sessionKey);
       setPracticeDuration(duration);
       return;
     }
