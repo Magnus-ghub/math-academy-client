@@ -10,7 +10,6 @@ type FooterLink = { href: string; label: string; section?: string };
 const footerLinks: Record<string, FooterLink[]> = {
   'Platforma': [
     { href: '/tests', label: 'Testlar' },
-    { href: '/#pricing', label: 'Narxlar', section: 'pricing' },
     { href: '/#how-it-works', label: 'Qanday ishlaydi', section: 'how-it-works' },
   ],
   'Kabinet': [
