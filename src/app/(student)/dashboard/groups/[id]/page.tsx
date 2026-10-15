@@ -21,6 +21,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
+const API_BASE = process.env.NEXT_PUBLIC_API_URL?.replace("/graphql", "") ?? "http://localhost:4000";
+
 function MaterialCard({ material }: { material: any }) {
   const hasVideo = !!material.contentVideo;
   const meta = material.metaJson ? JSON.parse(material.metaJson) : {};
@@ -144,6 +146,18 @@ function TestCard({ test }: { test: any }) {
           {test.duration} daq
         </div>
         <span>{test.totalAttempts} urinish</span>
+        {test.testPdfUrl && (
+          <a
+            href={`${API_BASE}${test.testPdfUrl}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            download
+            className="ml-auto flex items-center gap-1 px-2 py-0.5 rounded-full bg-muted border border-border text-muted-foreground hover:bg-muted/70 transition-colors font-medium"
+          >
+            <FileText className="w-3 h-3" />
+            PDF
+          </a>
+        )}
       </div>
 
       <Link href={test.testType === "SAT" ? `/sat/${test.id}` : `/exam/${test.id}`}>
