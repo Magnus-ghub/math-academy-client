@@ -93,6 +93,7 @@ export const GET_QUESTIONS = gql`
       analysis
       section
       groupPrompt
+      topicId
       orderIndex
     }
   }

@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Menu, X, LayoutDashboard, Users, BookOpen, FolderOpen, CreditCard, MessageSquare, Flag, FileText, ChevronRight, User, BookMarked, LifeBuoy, Megaphone } from "lucide-react";
+import { Menu, X, LayoutDashboard, Users, BookOpen, FolderOpen, CreditCard, MessageSquare, Flag, FileText, ChevronRight, User, BookMarked, LifeBuoy, Megaphone, Tags } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const menuItems = [
@@ -12,6 +12,7 @@ const menuItems = [
   { href: "/admin/users", icon: Users, label: "Foydalanuvchilar" },
   { href: "/admin/groups", icon: FolderOpen, label: "Guruhlar" },
   { href: "/admin/tests", icon: BookOpen, label: "Testlar" },
+  { href: "/admin/topics", icon: Tags, label: "Mavzular" },
   { href: "/admin/payments", icon: CreditCard, label: "To'lovlar" },
   { href: "/admin/content", icon: FileText, label: "Kontent" },
   { href: "/admin/broadcast", icon: Megaphone, label: "Botga e'lon" },

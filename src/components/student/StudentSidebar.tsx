@@ -6,8 +6,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard, BookOpen, Trophy, BarChart3, Users, User, Flag, CreditCard, Wallet,
-  ChevronRight, Menu, X,
-} from "lucide-react";
+  ChevronRight, Menu, X, Target } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/lib/store/auth.store";
 
@@ -15,6 +14,7 @@ const menuItems = [
   { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
   { href: "/dashboard/tests", icon: BookOpen, label: "Testlar" },
   { href: "/dashboard/results", icon: BarChart3, label: "Natijalarim" },
+  { href: "/dashboard/topics", icon: Target, label: "Mavzular tahlili" },
   { href: "/dashboard/leaderboard", icon: Trophy, label: "Reyting" },
   { href: "/dashboard/groups", icon: Users, label: "Guruhlarim" },
   { href: "/dashboard/balance", icon: Wallet, label: "Balansim" },

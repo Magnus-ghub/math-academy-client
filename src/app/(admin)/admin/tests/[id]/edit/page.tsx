@@ -24,6 +24,7 @@ import { FormulaInsertButton } from "@/components/admin/FormulaInsertButton";
 import { AI_PROMPT_SINGLE_QUESTION } from "@/lib/ai-test-prompt";
 import { validateLatex } from "@/components/MathText";
 import { toast } from "sonner";
+import { GET_TOPICS } from "@/lib/graphql/topic";
 
 const MAX_DESC_WORDS = 40;
 
@@ -33,11 +34,19 @@ const SAT_MODULE_QUESTIONS = 22;
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL?.replace("/graphql", "") ?? "http://localhost:4000";
 
+interface TopicOption {
+  id: string;
+  section: string;
+  name: string;
+}
+
 interface QuestionRow {
   uid: string;
   id?: string;
   questionType?: string;
   section?: string;
+  // "" — mavzu belgilanmagan
+  topicId: string;
   groupPrompt?: string;
   questionText: string;
   questionImage: string;
@@ -82,6 +91,7 @@ interface QuestionsData {
     questionType?: string;
     section?: string;
     groupPrompt?: string;
+    topicId?: string | null;
     questionText?: string;
     questionImage?: string;
     options?: string[];
@@ -136,6 +146,7 @@ function makeRow(q?: any): QuestionRow {
     questionType: q?.questionType,
     section: q?.section,
     groupPrompt: q?.groupPrompt,
+    topicId: q?.topicId ?? "",
     questionText: q?.questionText ?? "",
     questionImage: q?.questionImage ?? "",
     options,
@@ -202,6 +213,12 @@ function EditTestPageContent() {
     closesAt: "",
   });
   const [pdfUploading, setPdfUploading] = useState(false);
+
+  // Faqat shu test turiga tegishli faol mavzular
+  const { data: topicsData } = useQuery<{ getTopics: TopicOption[] }>(GET_TOPICS, {
+    variables: { testType: testInfo.testType },
+  });
+  const topics = topicsData?.getTopics ?? [];
   const pdfRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -417,6 +434,8 @@ function EditTestPageContent() {
           questionText: q.questionText,
           questionImage: clearable(q.questionImage),
           groupPrompt: clearable(q.groupPrompt),
+          // null — tahrirlashda mavzuni olib tashlash
+          topicId: q.isNew ? q.topicId || undefined : q.topicId || null,
           options: q.options,
           // GraphQL [String!] — bo'sh o'rin (null) butun so'rovni rad ettiradi
           optionImages: q.options.map((_, i) => q.optionImages[i] || ""),
@@ -480,7 +499,10 @@ function EditTestPageContent() {
           </Link>
           <div>
             <h1 className="text-xl font-bold truncate max-w-sm">{test?.testTitle ?? "Test tahrirlash"}</h1>
-            <p className="text-xs text-muted-foreground">{questions.length} ta savol</p>
+            <p className="text-xs text-muted-foreground">
+              {questions.length} ta savol · mavzu belgilangan:{" "}
+              {questions.filter((q) => q.topicId).length}/{questions.length}
+            </p>
           </div>
         </div>
         <div className="flex gap-2">
@@ -807,6 +829,7 @@ function EditTestPageContent() {
                       : i
                   }
                   highlighted={!!q.id && q.id === highlightQuestionId}
+                  topics={topics}
                   onUpdate={setQ}
                   onBulkUpdate={setQBulk}
                   onUpdateOption={setOption}
@@ -875,10 +898,11 @@ function SatModuleDivider({ module, from, to }: { module: number; from: number; 
   );
 }
 
-function EditQuestionCard({ q, index, highlighted, onUpdate, onBulkUpdate, onUpdateOption, onRemove, onImagePick, onImageRemove, onOptionImagePick, onOptionImageRemove, canRemove }: {
+function EditQuestionCard({ q, index, highlighted, topics, onUpdate, onBulkUpdate, onUpdateOption, onRemove, onImagePick, onImageRemove, onOptionImagePick, onOptionImageRemove, canRemove }: {
   q: QuestionRow;
   index: number;
   highlighted?: boolean;
+  topics: TopicOption[];
   onUpdate: (uid: string, field: keyof QuestionRow, value: string | number | boolean | string[]) => void;
   onBulkUpdate: (uid: string, fields: Partial<QuestionRow>) => void;
   onUpdateOption: (uid: string, idx: number, value: string) => void;
@@ -1139,6 +1163,8 @@ function EditQuestionCard({ q, index, highlighted, onUpdate, onBulkUpdate, onUpd
 
           <Input placeholder="Javob izohi (ixtiyoriy)" value={q.explanation}
             onChange={(e) => onUpdate(q.uid, "explanation", e.target.value)} />
+
+          <TopicSelect topics={topics} value={q.topicId} onChange={(v) => onUpdate(q.uid, "topicId", v)} />
 
           <div className="pt-1 border-t border-border/50 space-y-2">
             <div className="flex items-center justify-between">
@@ -1416,6 +1442,48 @@ function EditQuestionCard({ q, index, highlighted, onUpdate, onBulkUpdate, onUpd
           {showAnalysisPreview && <LatexPreview text={q.analysis} />}
         </div>
       </div>
+      )}
+    </div>
+  );
+}
+
+// Mavzular bo'lim bo'yicha guruhlab ko'rsatiladi. Ro'yxatda yo'q (masalan
+// nofaol qilingan) mavzu belgilangan bo'lsa ham tanlov yo'qolmasligi uchun
+// alohida variant sifatida qoldiriladi.
+function TopicSelect({ topics, value, onChange }: {
+  topics: TopicOption[];
+  value: string;
+  onChange: (topicId: string) => void;
+}) {
+  const sections = [...new Set(topics.map((t) => t.section))];
+  const isKnown = !value || topics.some((t) => t.id === value);
+
+  return (
+    <div className="flex items-center gap-2">
+      <span className="text-xs text-muted-foreground shrink-0">Mavzu:</span>
+      <select
+        className={`flex-1 min-w-0 border rounded-lg px-3 py-2 text-sm bg-background ${
+          value ? "border-border" : "border-dashed border-amber-400"
+        }`}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        <option value="">— Belgilanmagan —</option>
+        {!isKnown && <option value={value}>(nofaol mavzu)</option>}
+        {sections.map((section) => (
+          <optgroup key={section} label={section}>
+            {topics
+              .filter((t) => t.section === section)
+              .map((t) => (
+                <option key={t.id} value={t.id}>{t.name}</option>
+              ))}
+          </optgroup>
+        ))}
+      </select>
+      {topics.length === 0 && (
+        <Link href="/admin/topics" className="text-xs text-primary hover:underline shrink-0">
+          Mavzular qo&apos;shish
+        </Link>
       )}
     </div>
   );
