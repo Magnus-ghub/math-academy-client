@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef } from "react";
-import { X, Plus, Trash2, Upload, Copy, Check, Loader2, AlertCircle, Sparkles, PenLine, FileText } from "lucide-react";
+import { X, Plus, Trash2, Copy, Check, AlertCircle, Sparkles, PenLine, FileText } from "lucide-react";
 import { useMutation, useQuery } from "@apollo/client/react";
 import { Input } from "@/components/ui/input";
 import { CREATE_TEST, ADD_QUESTION, UPDATE_TEST } from "@/lib/graphql/test";
@@ -9,6 +9,9 @@ import { GET_ALL_GROUPS } from "@/lib/graphql/group";
 import { useAuthStore } from "@/lib/store/auth.store";
 import { countWords, limitWords } from "@/lib/utils";
 import { getAiPrompt } from "@/lib/ai-test-prompt";
+import { buildTopicPromptSection, type PromptTopic } from "@/lib/topic-prompt";
+import { GET_TOPICS } from "@/lib/graphql/topic";
+import { TopicReviewPanel } from "@/components/admin/TopicReviewPanel";
 import { isValidQuestionShape } from "@/lib/question-json-validation";
 import { validateLatex } from "@/components/MathText";
 import { LatexPreview } from "@/components/admin/LatexPreview";
@@ -53,6 +56,8 @@ export default function CreateTestModal({ onClose, onSuccess }: Props) {
   const [jsonError, setJsonError] = useState("");
   const [jsonLoading, setJsonLoading] = useState(false);
   const [promptCopied, setPromptCopied] = useState(false);
+  // AI JSON'i tekshiruvdan o'tgach, yuklashdan oldin mavzularni tasdiqlash bosqichi
+  const [reviewQuestions, setReviewQuestions] = useState<any[] | null>(null);
 
   // Step 2 — Manual tab
   const [questions, setQuestions] = useState<ManualQuestion[]>([
@@ -84,6 +89,12 @@ export default function CreateTestModal({ onClose, onSuccess }: Props) {
   });
 
   const [addQuestion, { loading: adding }] = useMutation(ADD_QUESTION);
+
+  const { data: topicsData } = useQuery<{ getTopics: PromptTopic[] }>(GET_TOPICS, {
+    variables: { testType: form.testType },
+  });
+  const topics = topicsData?.getTopics ?? [];
+  const aiPrompt = getAiPrompt(form.testType) + buildTopicPromptSection(topics);
 
   const handleCreateTest = () => {
     if (!form.testTitle.trim()) return;
@@ -149,6 +160,11 @@ export default function CreateTestModal({ onClose, onSuccess }: Props) {
       return;
     }
 
+    setReviewQuestions(questions);
+  };
+
+  const uploadQuestions = async (questions: Record<string, unknown>[]) => {
+    if (!testId) return;
     setJsonLoading(true);
     try {
       const res = await fetch(`${API_BASE}/upload/json-test`, {
@@ -171,6 +187,7 @@ export default function CreateTestModal({ onClose, onSuccess }: Props) {
       onClose();
     } catch (e: any) {
       setJsonError(e.message || "Server xatosi");
+      setReviewQuestions(null);
     } finally {
       setJsonLoading(false);
     }
@@ -288,7 +305,7 @@ export default function CreateTestModal({ onClose, onSuccess }: Props) {
   };
 
   const copyPrompt = () => {
-    navigator.clipboard.writeText(getAiPrompt(form.testType));
+    navigator.clipboard.writeText(aiPrompt);
     setPromptCopied(true);
     setTimeout(() => setPromptCopied(false), 2000);
   };
@@ -462,8 +479,20 @@ export default function CreateTestModal({ onClose, onSuccess }: Props) {
                 </button>
               </div>
 
+              {questionTab === "ai" && reviewQuestions && (
+                <TopicReviewPanel
+                  questions={reviewQuestions}
+                  topics={topics}
+                  testType={form.testType}
+                  submitting={jsonLoading}
+                  submitLabel="Tasdiqlash va savollarni yuklash"
+                  onBack={() => setReviewQuestions(null)}
+                  onConfirm={uploadQuestions}
+                />
+              )}
+
               {/* AI/JSON tab */}
-              {questionTab === "ai" && (
+              {questionTab === "ai" && !reviewQuestions && (
                 <div className="space-y-4">
                   <div className="bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-xl p-4 text-sm">
                     <p className="font-semibold text-blue-800 dark:text-blue-200 mb-1">Qanday ishlaydi?</p>
@@ -476,7 +505,7 @@ export default function CreateTestModal({ onClose, onSuccess }: Props) {
 
                   <div className="relative">
                     <pre className="bg-muted rounded-xl p-4 text-xs overflow-x-auto whitespace-pre-wrap font-mono leading-relaxed text-muted-foreground">
-                      {getAiPrompt(form.testType)}
+                      {aiPrompt}
                     </pre>
                     <button
                       onClick={copyPrompt}
@@ -511,8 +540,8 @@ export default function CreateTestModal({ onClose, onSuccess }: Props) {
                     disabled={!jsonText.trim() || jsonLoading}
                     className="w-full flex items-center justify-center gap-2 bg-primary text-white py-2.5 rounded-xl font-medium hover:bg-primary/90 disabled:opacity-40 transition-colors"
                   >
-                    {jsonLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
-                    {jsonLoading ? "Yuklanmoqda..." : "Savollarni yuklash"}
+                    <Check className="w-4 h-4" />
+                    Tekshirish va mavzularni ko&apos;rish
                   </button>
 
                   {/* DOCX divider */}

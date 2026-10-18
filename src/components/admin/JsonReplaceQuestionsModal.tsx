@@ -1,9 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { X, Copy, Check, Loader2, AlertCircle, AlertTriangle, Upload } from "lucide-react";
+import { useQuery } from "@apollo/client/react";
+import { X, Copy, Check, AlertCircle, AlertTriangle } from "lucide-react";
 import { useAuthStore } from "@/lib/store/auth.store";
 import { getAiPrompt } from "@/lib/ai-test-prompt";
+import { buildTopicPromptSection, type PromptTopic } from "@/lib/topic-prompt";
+import { GET_TOPICS } from "@/lib/graphql/topic";
+import { TopicReviewPanel } from "@/components/admin/TopicReviewPanel";
 import { isValidQuestionShape } from "@/lib/question-json-validation";
 import { validateLatex } from "@/components/MathText";
 import { toast } from "sonner";
@@ -25,9 +29,17 @@ export function JsonReplaceQuestionsModal({ testId, testType, currentQuestionCou
   const [loading, setLoading] = useState(false);
   const [promptCopied, setPromptCopied] = useState(false);
   const [confirmChecked, setConfirmChecked] = useState(false);
+  // AI JSON'i tekshiruvdan o'tgach, yuklashdan oldin mavzularni tasdiqlash bosqichi
+  const [reviewQuestions, setReviewQuestions] = useState<any[] | null>(null);
+
+  const { data: topicsData } = useQuery<{ getTopics: PromptTopic[] }>(GET_TOPICS, {
+    variables: { testType },
+  });
+  const topics = topicsData?.getTopics ?? [];
+  const aiPrompt = getAiPrompt(testType) + buildTopicPromptSection(topics);
 
   const copyPrompt = () => {
-    navigator.clipboard.writeText(getAiPrompt(testType));
+    navigator.clipboard.writeText(aiPrompt);
     setPromptCopied(true);
     setTimeout(() => setPromptCopied(false), 2000);
   };
@@ -75,6 +87,10 @@ export function JsonReplaceQuestionsModal({ testId, testType, currentQuestionCou
       return;
     }
 
+    setReviewQuestions(questions);
+  };
+
+  const uploadQuestions = async (questions: Record<string, unknown>[]) => {
     setLoading(true);
     try {
       const res = await fetch(`${API_BASE}/upload/json-test`, {
@@ -92,6 +108,7 @@ export function JsonReplaceQuestionsModal({ testId, testType, currentQuestionCou
       onClose();
     } catch (e: any) {
       setJsonError(e.message || "Server xatosi");
+      setReviewQuestions(null);
     } finally {
       setLoading(false);
     }
@@ -110,6 +127,19 @@ export function JsonReplaceQuestionsModal({ testId, testType, currentQuestionCou
           </button>
         </div>
 
+        {reviewQuestions ? (
+          <div className="flex-1 overflow-y-auto p-6">
+            <TopicReviewPanel
+              questions={reviewQuestions}
+              topics={topics}
+              testType={testType}
+              submitting={loading}
+              submitLabel="Eskisini o'chirib, yangisini yuklash"
+              onBack={() => setReviewQuestions(null)}
+              onConfirm={uploadQuestions}
+            />
+          </div>
+        ) : (
         <div className="flex-1 overflow-y-auto p-6 space-y-4">
           <div className="flex items-start gap-2 p-4 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 rounded-xl text-sm text-red-700 dark:text-red-300">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
@@ -122,7 +152,7 @@ export function JsonReplaceQuestionsModal({ testId, testType, currentQuestionCou
 
           <div className="relative">
             <pre className="bg-muted rounded-xl p-4 text-xs overflow-x-auto whitespace-pre-wrap font-mono leading-relaxed text-muted-foreground">
-              {getAiPrompt(testType)}
+              {aiPrompt}
             </pre>
             <button
               onClick={copyPrompt}
@@ -169,10 +199,11 @@ export function JsonReplaceQuestionsModal({ testId, testType, currentQuestionCou
             disabled={!jsonText.trim() || !confirmChecked || loading}
             className="w-full flex items-center justify-center gap-2 bg-red-600 text-white py-2.5 rounded-xl font-medium hover:bg-red-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           >
-            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
-            {loading ? "Almashtirilmoqda..." : "Eskisini o'chirib, yangisini yuklash"}
+            <Check className="w-4 h-4" />
+            Tekshirish va mavzularni ko&apos;rish
           </button>
         </div>
+        )}
       </div>
     </div>
   );
