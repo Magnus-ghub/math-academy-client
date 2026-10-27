@@ -6,6 +6,7 @@ import { CalendarDays, MessageCircle, ChevronLeft, ChevronRight } from "lucide-r
 import { GET_EVENTS } from "@/lib/graphql/content";
 import { cn } from "@/lib/utils";
 import { imgSrc } from "@/lib/media";
+import Reveal from "./Reveal";
 
 interface Event {
   id: string;
@@ -136,7 +137,7 @@ export default function EventsSection() {
 
   return (
     <section id="events" className="py-12 md:py-20">
-      <div className="container mx-auto px-4">
+      <Reveal className="container mx-auto px-4">
         {/* Header */}
         <div className="text-center mb-8 md:mb-12 relative">
           <h2 className="text-2xl md:text-4xl font-bold mb-2 md:mb-3">
@@ -260,7 +261,7 @@ export default function EventsSection() {
             Admin bilan bog'lanish
           </a>
         </div>
-      </div>
+      </Reveal>
     </section>
   );
 }

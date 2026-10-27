@@ -5,6 +5,7 @@ import { useQuery } from "@apollo/client/react";
 import { ChevronLeft, ChevronRight, Award } from "lucide-react";
 import { GET_SUCCESS_STORIES } from "@/lib/graphql/content";
 import { imgSrc } from "@/lib/media";
+import Reveal from "./Reveal";
 
 interface Story {
   id: string;
@@ -61,8 +62,8 @@ export default function SuccessStoriesSection() {
   if (!loading && stories.length === 0) return null;
 
   return (
-    <section className="py-20 bg-muted/30 overflow-hidden">
-      <div className="container mx-auto px-4">
+    <section className="py-20 overflow-hidden">
+      <Reveal className="container mx-auto px-4">
         {/* Header */}
         <div className="text-center mb-12 relative">
           <h2 className="text-3xl md:text-4xl font-bold mb-2">
@@ -174,7 +175,7 @@ export default function SuccessStoriesSection() {
             </div>
           </>
         )}
-      </div>
+      </Reveal>
     </section>
   );
 }

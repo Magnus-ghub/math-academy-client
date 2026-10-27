@@ -5,6 +5,7 @@ import { useQuery } from "@apollo/client/react";
 import { GET_PUBLIC_TESTS } from "@/lib/graphql/test";
 import { TestType } from "@/lib/enums/test.enum";
 import { testTypeStyles } from "@/lib/testTypeStyles";
+import Reveal from "./Reveal";
 
 const testTypes = [
   {
@@ -39,8 +40,8 @@ export default function TestTypesSection() {
     n > 9999 ? `${Math.floor(n / 1000)}K+` : `${n} ta`;
 
   return (
-    <section className="py-12 md:py-20 bg-muted/30">
-      <div className="container mx-auto px-4">
+    <section className="py-12 md:py-20">
+      <Reveal className="container mx-auto px-4">
         {/* Header */}
         <div className="text-center mb-8 md:mb-12">
           <h2 className="text-2xl md:text-4xl font-bold mb-2 md:mb-4">
@@ -76,7 +77,7 @@ export default function TestTypesSection() {
             );
           })}
         </div>
-      </div>
+      </Reveal>
     </section>
   );
 }

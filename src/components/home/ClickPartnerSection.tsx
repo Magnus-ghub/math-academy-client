@@ -1,4 +1,5 @@
 import { ShieldCheck, CreditCard, Zap } from "lucide-react";
+import Reveal from "./Reveal";
 
 const features = [
   {
@@ -20,8 +21,8 @@ const features = [
 
 export default function ClickPartnerSection() {
   return (
-    <section className="py-12 md:py-16 bg-muted/30">
-      <div className="container mx-auto px-4">
+    <section className="py-12 md:py-16">
+      <Reveal className="container mx-auto px-4">
         <div className="max-w-4xl mx-auto rounded-3xl border border-border bg-background p-6 md:p-10">
           <div className="flex flex-col md:flex-row items-center gap-6 md:gap-10">
             <div className="flex flex-col items-center gap-2 shrink-0">
@@ -56,7 +57,7 @@ export default function ClickPartnerSection() {
             ))}
           </div>
         </div>
-      </div>
+      </Reveal>
     </section>
   );
 }

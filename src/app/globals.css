@@ -176,3 +176,14 @@
      Uzun inline formulalarni KaTeX o'zi +, = kabi belgilarda keyingi qatorga
      ko'chiradi, max-w-full + wrap-anywhere esa oddiy matnni sig'diradi. */
 }
+/* Landing: bo'lim fonlari navbatma-navbat background / muted/30.
+   nth-of-type faqat DOM'dagi <section>larni sanaydi — bo'sh bo'lim
+   (return null) hisobga kirmaydi, shuning uchun ketma-ket ikkita bir xil fon
+   chiqmaydi. O'z foniga ega bo'limlar (hero, kitob, CTA) data-bg="own" bilan
+   chetlab o'tiladi. */
+.landing-sections > section:not([data-bg="own"]) {
+  background-color: var(--background);
+}
+.landing-sections > section:not([data-bg="own"]):nth-of-type(even) {
+  background-color: color-mix(in oklab, var(--muted) 30%, var(--background));
+}

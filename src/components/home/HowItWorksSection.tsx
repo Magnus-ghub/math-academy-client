@@ -1,4 +1,5 @@
 import { UserCheck, BookOpen, BarChart3, Trophy } from "lucide-react";
+import Reveal from "./Reveal";
 
 const steps = [
   {
@@ -30,7 +31,7 @@ const steps = [
 export default function HowItWorksSection() {
   return (
     <section id="how-it-works" className="py-20">
-      <div className="container mx-auto px-4">
+      <Reveal className="container mx-auto px-4">
         <div className="text-center mb-12">
           <h2 className="text-3xl md:text-4xl font-bold mb-4">
             Qanday ishlaydi?
@@ -57,7 +58,7 @@ export default function HowItWorksSection() {
             </div>
           ))}
         </div>
-      </div>
+      </Reveal>
     </section>
   );
 }

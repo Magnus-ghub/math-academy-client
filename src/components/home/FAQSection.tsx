@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useQuery } from "@apollo/client/react";
 import { ChevronDown, HelpCircle, MessageCircle } from "lucide-react";
 import { GET_FAQS } from "@/lib/graphql/content";
+import Reveal from "./Reveal";
 
 interface FAQ {
   id: string;
@@ -22,7 +23,7 @@ export default function FAQSection() {
 
   return (
     <section id="faq" className="py-20">
-      <div className="container mx-auto px-4">
+      <Reveal className="container mx-auto px-4">
         <div className="text-center mb-12">
           <h2 className="text-3xl md:text-4xl font-bold mb-3">
             Ko'p so'raladigan savollar
@@ -91,7 +92,7 @@ export default function FAQSection() {
             Bog'lanish
           </Link>
         </div>
-      </div>
+      </Reveal>
     </section>
   );
 }

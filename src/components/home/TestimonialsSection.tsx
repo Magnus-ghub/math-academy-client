@@ -4,6 +4,7 @@ import { useQuery } from "@apollo/client/react";
 import { Star, Quote } from "lucide-react";
 import { GET_PUBLIC_COMMENTS } from "@/lib/graphql/comment";
 import { imgSrc } from "@/lib/media";
+import Reveal from "./Reveal";
 
 interface PublicComment {
   id: string;
@@ -22,7 +23,7 @@ export default function TestimonialsSection() {
 
   return (
     <section className="py-20">
-      <div className="container mx-auto px-4">
+      <Reveal className="container mx-auto px-4">
         <div className="text-center mb-12">
           <h2 className="text-3xl md:text-4xl font-bold mb-2">
             O'quvchilar fikri
@@ -78,7 +79,7 @@ export default function TestimonialsSection() {
             ))}
           </div>
         )}
-      </div>
+      </Reveal>
     </section>
   );
 }

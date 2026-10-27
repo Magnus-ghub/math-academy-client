@@ -11,22 +11,26 @@ import HowItWorksSection from "@/components/home/HowItWorksSection";
 import FAQSection from "@/components/home/FAQSection";
 import EventsSection from "@/components/home/EventsSection";
 import ClickPartnerSection from "@/components/home/ClickPartnerSection";
+import { LandingMotion } from "@/components/home/Reveal";
 
 export default function HomePage() {
   return (
-    <>
-      <HeroSection />
-      <SocialMediaSection />
-      <TestTypesSection />
-      <EventsSection />
-      <BookSection />
-      <TeachersSection />
-      <HowItWorksSection />
-      <SuccessStoriesSection />
-      <TestimonialsSection />
-      <FAQSection />
-      <ClickPartnerSection />
-      <CTASection />
-    </>
+    <LandingMotion>
+      {/* Fonlar globals.css'dagi .landing-sections qoidasi bilan navbatlanadi */}
+      <div className="landing-sections">
+        <HeroSection />
+        <TestTypesSection />
+        <HowItWorksSection />
+        <SocialMediaSection />
+        <SuccessStoriesSection />
+        <TeachersSection />
+        <BookSection />
+        <TestimonialsSection />
+        <EventsSection />
+        <ClickPartnerSection />
+        <FAQSection />
+        <CTASection />
+      </div>
+    </LandingMotion>
   );
 }

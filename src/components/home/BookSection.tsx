@@ -5,6 +5,7 @@ import { useQuery } from "@apollo/client/react";
 import { MapPin, Phone, X, ShoppingBag, BookOpen, Star, CheckCircle2 } from "lucide-react";
 import { GET_BOOK } from "@/lib/graphql/content";
 import { imgSrc } from "@/lib/media";
+import Reveal from "./Reveal";
 
 interface Store {
   name: string;
@@ -41,13 +42,13 @@ export default function BookSection() {
 
   return (
     <>
-      <section className="relative py-24 overflow-hidden bg-linear-to-br from-primary via-primary to-primary/80">
+      <section data-bg="own" className="relative py-24 overflow-hidden bg-linear-to-br from-primary via-primary to-primary/80">
         {/* decorative circles */}
         <div className="absolute top-0 right-0 w-150 h-150 rounded-full bg-white/5 -translate-y-1/2 translate-x-1/3 pointer-events-none" />
         <div className="absolute bottom-0 left-0 w-100 h-100 rounded-full bg-white/5 translate-y-1/2 -translate-x-1/3 pointer-events-none" />
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(255,255,255,0.08),transparent_60%)] pointer-events-none" />
 
-        <div className="container mx-auto px-4 relative z-10">
+        <Reveal className="container mx-auto px-4 relative z-10">
           {/* Section label */}
           <div className="flex justify-center mb-10">
             <span className="inline-flex items-center gap-2 bg-white/15 text-white text-xs font-semibold px-4 py-2 rounded-full border border-white/20">
@@ -133,7 +134,7 @@ export default function BookSection() {
               )}
             </div>
           </div>
-        </div>
+        </Reveal>
       </section>
 
       {/* Stores modal */}
