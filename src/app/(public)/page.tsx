@@ -4,7 +4,7 @@ import HeroSection from "@/components/home/HeroSection";
 import SuccessStoriesSection from "@/components/home/SuccessStoriesSection";
 import TestimonialsSection from "@/components/home/TestimonialsSection";
 import TeachersSection from "@/components/home/TeachersSection";
-import SocialMediaSection from "@/components/home/SocialMediaSection";
+import AuthorSection from "@/components/home/AuthorSection";
 import TestTypesSection from "@/components/home/TestTypesSection";
 import BookSection from "@/components/home/BookSection";
 import HowItWorksSection from "@/components/home/HowItWorksSection";
@@ -25,7 +25,7 @@ export default function HomePage() {
         <MiniTestSection />
         <HowItWorksSection />
         <FeaturesSection />
-        <SocialMediaSection />
+        <AuthorSection />
         <SuccessStoriesSection />
         <TeachersSection />
         <BookSection />
