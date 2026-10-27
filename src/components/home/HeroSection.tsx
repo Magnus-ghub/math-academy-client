@@ -14,7 +14,7 @@ const badges = ["Milliy Sertifikat", "Attestatsiya", "SAT", "DTM"];
 
 export default function HeroSection() {
   return (
-    <section id="hero" data-bg="own" className="relative overflow-hidden bg-background pt-16 pb-12 md:pt-24 md:pb-20">
+    <section id="hero" data-bg="own" className="relative overflow-hidden pt-16 pb-12 md:pt-24 md:pb-20">
       <HeroBackground />
 
       <div className="container mx-auto px-4">

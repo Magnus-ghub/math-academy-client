@@ -15,14 +15,12 @@ import FeaturesSection from "@/components/home/FeaturesSection";
 import MobileStickyCTA from "@/components/home/MobileStickyCTA";
 import MiniTestSection from "@/components/home/MiniTestSection";
 import { LandingMotion } from "@/components/home/Reveal";
-import ScrollStage from "@/components/home/ScrollStage";
 
 export default function HomePage() {
   return (
     <LandingMotion>
-      {/* Fonlar globals.css'dagi .landing-sections qoidasi bilan navbatlanadi,
-          bo'limlar orasidagi 3D o'tish ScrollStage'da */}
-      <ScrollStage>
+      {/* Fonlar globals.css'dagi .landing-sections qoidasi bilan navbatlanadi */}
+      <div className="landing-sections">
         <HeroSection />
         <TestTypesSection />
         <MiniTestSection />
@@ -37,7 +35,7 @@ export default function HomePage() {
         <ClickPartnerSection />
         <FAQSection />
         <CTASection />
-      </ScrollStage>
+      </div>
       <MobileStickyCTA />
     </LandingMotion>
   );

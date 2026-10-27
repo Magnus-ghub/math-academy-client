@@ -8,8 +8,7 @@ export function LandingMotion({ children }: { children: React.ReactNode }) {
   return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
 }
 
-// Bo'lim kontenti sahifa ochilganda bir marta yumshoq paydo bo'ladi
-// (bo'limlar orasidagi 3D o'tish ScrollStage'da).
+// Bo'lim kontenti scroll paytida bir marta yumshoq paydo bo'ladi.
 // <section>ning o'zini emas, ichidagi container'ni o'raydi — aks holda
 // globals.css'dagi navbatma-navbat fon qoidasi (section:nth-of-type) buziladi.
 export default function Reveal({
