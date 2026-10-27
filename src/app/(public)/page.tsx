@@ -11,6 +11,7 @@ import HowItWorksSection from "@/components/home/HowItWorksSection";
 import FAQSection from "@/components/home/FAQSection";
 import EventsSection from "@/components/home/EventsSection";
 import ClickPartnerSection from "@/components/home/ClickPartnerSection";
+import DeveloperSection from "@/components/home/DeveloperSection";
 import FeaturesSection from "@/components/home/FeaturesSection";
 import MobileStickyCTA from "@/components/home/MobileStickyCTA";
 import MiniTestSection from "@/components/home/MiniTestSection";
@@ -35,6 +36,7 @@ export default function HomePage() {
         <ClickPartnerSection />
         <FAQSection />
         <CTASection />
+        <DeveloperSection />
       </div>
       <MobileStickyCTA />
     </LandingMotion>
