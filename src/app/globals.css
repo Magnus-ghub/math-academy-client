@@ -189,9 +189,9 @@
 }
 
 /* Landing: har bir bo'lim kamida bitta ekran (header'siz) balandligida,
-   kontent vertikal markazda. Varaqlash effekti BookPages.tsx'da. */
+   kontent vertikal markazda. 3D o'tish effekti ScrollStage.tsx'da. */
 .landing-sections {
-  overflow-x: clip; /* burilayotgan sahifa gorizontal scroll hosil qilmasin */
+  overflow-x: clip; /* 3D transform gorizontal scroll hosil qilmasin */
 }
 .landing-sections > section {
   position: relative;

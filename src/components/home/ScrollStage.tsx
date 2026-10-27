@@ -3,16 +3,27 @@
 import { useEffect, useRef } from "react";
 import { useReducedMotion } from "framer-motion";
 
-// Landing bo'limlarini kitob sahifalari kabi varaqlaydi: bo'limning pastki
-// cheti ekran pastiga yetgach, u joyida "ushlab" turiladi va scroll qilgan sari
-// chap cheti (umurtqa) atrofida burilib ochiladi; tagida keyingi bo'lim
-// allaqachon o'z joyida (header ostida) turadi. Hammasi scroll holatining sof
-// funksiyasi — yuqoriga scroll qilinsa sahifa teskari yopiladi.
+// Landing bo'limlari orasidagi 3D o'tish. Scroll odatiy (tepaga), lekin:
+//  - kirayotgan bo'lim noutbuk qopqog'i kabi "ochiladi": pastdan chiqayotganda
+//    yuqori cheti orqaga qiya turadi va header ostiga yetganda tekislanadi;
+//  - chiqayotgan bo'lim pastki cheti ekran pastiga yetgach joyida qoladi va
+//    chuqurlikka ketadi (kichrayadi, orqaga og'adi, xiralashadi) — yangi bo'lim
+//    uning ustiga chiqib keladi.
+// Hammasi scroll holatining sof funksiyasi, yuqoriga scroll qilinsa teskari ishlaydi.
 //
 // Wrapper qo'shilmaydi: to'g'ridan-to'g'ri DOM'dagi <section>lar bilan
 // ishlaydi, shuning uchun return null qilgan bo'limlar hisobga kirmaydi.
-// Oxirgi bo'lim varaqlanmaydi — undan keyin footer oddiy scroll bilan keladi.
-export default function BookPages({ children }: { children: React.ReactNode }) {
+// Birinchi bo'lim "ochilmaydi", oxirgisi chuqurlikka ketmaydi (keyin footer).
+const OPEN_DEG = 30; // kirayotgan bo'limning boshlang'ich qiyaligi
+const LEAVE_SCALE = 0.1; // chiqayotgan bo'lim qanchaga kichrayadi
+const LEAVE_DEG = 8;
+const LEAVE_OPACITY = 0.65;
+const RADIUS = 40;
+
+const clamp01 = (v: number) => Math.min(Math.max(v, 0), 1);
+const easeOut = (v: number) => 1 - (1 - v) ** 3;
+
+export default function ScrollStage({ children }: { children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
 
@@ -30,34 +41,45 @@ export default function BookPages({ children }: { children: React.ReactNode }) {
       frame = 0;
       const vh = window.innerHeight;
       const y = window.scrollY;
-      const span = Math.max(vh - headerH, 1); // bitta sahifani varaqlash uchun scroll masofasi
-      const perspective = Math.max(2000, root.clientWidth * 2.5);
-      let prevProgress = 0;
+      const span = Math.max(vh - headerH, 1); // bitta o'tish uchun scroll masofasi
 
       sections.forEach((s, i) => {
         const t = tops[i] - y; // bo'limning transformsiz (layout) holatdagi ekran tepasi
         const h = heights[i];
-        const isLast = i === sections.length - 1;
-        const d = vh - (t + h); // pastki chet ekran pastidan qancha yuqoriga o'tgan
-        const p = isLast ? 0 : Math.min(Math.max(d / span, 0), 1);
+        const enter = i === 0 ? 1 : clamp01((vh - t) / span);
+        const leave = i === sections.length - 1 ? 0 : clamp01((vh - (t + h)) / span);
 
         let transform = "";
         let origin = "";
-        if (p > 0 && p < 1) {
-          // O'zi varaqlanmoqda: pastki chetini ekran pastida ushlab, chap chet atrofida buramiz
-          transform = `perspective(${perspective}px) translateY(${d}px) rotateY(${-90 * p}deg)`;
-          origin = `0px ${h - span / 2}px`; // perspektiva markazi — ekrandagi ko'rinadigan qism o'rtasi
-        } else if (prevProgress > 0 && prevProgress < 1) {
-          // Oldingi sahifa varaqlanmoqda: bu sahifa tagida, header ostida tayyor turadi
-          transform = `translateY(${headerH - t}px)`;
+        let opacity = "";
+        let radius = "";
+        let shadow = "";
+
+        if (enter < 1) {
+          // Ochilish: lo'la (hinge) — bo'limning ekranda ko'rinib turgan qismining pastki cheti
+          // Chiziqli — ochilish butun o'tish davomida ko'rinib tursin
+          const k = 1 - enter;
+          transform = `perspective(1400px) rotateX(${OPEN_DEG * k}deg) scale(${1 - 0.06 * k})`;
+          origin = `50% ${Math.max(vh - t, 0)}px`;
+          radius = `${RADIUS * k}px ${RADIUS * k}px 0 0`;
+          shadow = `0 -30px 60px -20px rgba(0,0,0,${0.35 * k})`;
+        } else if (leave > 0 && leave < 1) {
+          // Chuqurlikka ketish: pastki chetini ekran pastida ushlab, ko'rinadigan qism atrofida
+          const d = vh - (t + h);
+          const k = easeOut(leave);
+          transform = `perspective(1400px) translateY(${d}px) rotateX(${LEAVE_DEG * k}deg) scale(${1 - LEAVE_SCALE * k})`;
+          origin = `50% ${h - span / 2}px`;
+          opacity = String(1 - LEAVE_OPACITY * k);
+          radius = `${RADIUS * k}px`;
         }
 
         s.style.transform = transform;
         s.style.transformOrigin = origin;
-        s.style.boxShadow = p > 0 && p < 1 ? `0 0 ${40 + 60 * p}px rgba(0,0,0,${0.15 + 0.25 * p})` : "";
-        // To'liq varaqlangan sahifa joyiga (ekran tepasidan yuqoriga) qaytadi va yashiriladi
-        s.style.visibility = p >= 1 ? "hidden" : "";
-        prevProgress = p;
+        s.style.opacity = opacity;
+        s.style.borderRadius = radius;
+        s.style.boxShadow = shadow;
+        // To'liq chiqib ketgan bo'lim joyiga (ekran tepasidan yuqoriga) qaytadi va yashiriladi
+        s.style.visibility = leave >= 1 ? "hidden" : "";
       });
     };
 
@@ -80,8 +102,8 @@ export default function BookPages({ children }: { children: React.ReactNode }) {
     // Bo'limlar paydo bo'lganda/yo'qolganda (return null) ro'yxatni yangilaymiz
     const collect = () => {
       sections = Array.from(root.children).filter((el): el is HTMLElement => el.tagName === "SECTION");
-      // Oldingi sahifa keyingisining ustida turishi kerak
-      sections.forEach((s, i) => (s.style.zIndex = String(sections.length - i)));
+      // Keyingi bo'lim oldingisining ustidan chiqib kelishi kerak
+      sections.forEach((s, i) => (s.style.zIndex = String(i + 1)));
       resizeObserver.disconnect();
       sections.forEach((s) => resizeObserver.observe(s));
       measure();
@@ -102,6 +124,8 @@ export default function BookPages({ children }: { children: React.ReactNode }) {
       sections.forEach((s) => {
         s.style.transform = "";
         s.style.transformOrigin = "";
+        s.style.opacity = "";
+        s.style.borderRadius = "";
         s.style.boxShadow = "";
         s.style.visibility = "";
         s.style.zIndex = "";

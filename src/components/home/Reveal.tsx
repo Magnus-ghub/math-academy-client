@@ -9,7 +9,7 @@ export function LandingMotion({ children }: { children: React.ReactNode }) {
 }
 
 // Bo'lim kontenti sahifa ochilganda bir marta yumshoq paydo bo'ladi
-// (asosiy varaqlash effekti BookPages'da).
+// (bo'limlar orasidagi 3D o'tish ScrollStage'da).
 // <section>ning o'zini emas, ichidagi container'ni o'raydi — aks holda
 // globals.css'dagi navbatma-navbat fon qoidasi (section:nth-of-type) buziladi.
 export default function Reveal({
