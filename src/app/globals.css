@@ -187,3 +187,17 @@
 .landing-sections > section:not([data-bg="own"]):nth-of-type(even) {
   background-color: color-mix(in oklab, var(--muted) 30%, var(--background));
 }
+
+/* Landing: har bir bo'lim kamida bitta ekran (header'siz) balandligida,
+   kontent vertikal markazda. Varaqlash effekti BookPages.tsx'da. */
+.landing-sections {
+  overflow-x: clip; /* burilayotgan sahifa gorizontal scroll hosil qilmasin */
+}
+.landing-sections > section {
+  position: relative;
+  isolation: isolate; /* hero'dagi -z-10 fon bo'lim foni ostiga tushib ketmasin */
+  min-height: calc(100svh - 4rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}

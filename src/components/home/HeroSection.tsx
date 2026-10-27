@@ -3,7 +3,6 @@ import { ArrowRight, Users, Star, CheckCircle, TrendingUp, Trophy } from "lucide
 import HeroBookVisual from "./HeroBookVisual";
 import HeroBackground from "../HeroBackground";
 import CountUp from "./CountUp";
-import { HeroDepth } from "./Reveal";
 
 const stats = [
   { value: "50K+", label: "Obunachi", icon: Users, color: "text-primary bg-primary/12" },
@@ -15,10 +14,10 @@ const badges = ["Milliy Sertifikat", "Attestatsiya", "SAT", "DTM"];
 
 export default function HeroSection() {
   return (
-    <section id="hero" data-bg="own" className="relative overflow-hidden pt-16 pb-12 md:pt-24 md:pb-20">
+    <section id="hero" data-bg="own" className="relative overflow-hidden bg-background pt-16 pb-12 md:pt-24 md:pb-20">
       <HeroBackground />
 
-      <HeroDepth className="container mx-auto px-4">
+      <div className="container mx-auto px-4">
         <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-16">
 
           {/* Left — text content */}
@@ -93,7 +92,7 @@ export default function HeroSection() {
           {/* Right — book visual */}
           <HeroBookVisual />
         </div>
-      </HeroDepth>
+      </div>
     </section>
   );
 }

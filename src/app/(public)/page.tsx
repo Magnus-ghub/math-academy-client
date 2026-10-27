@@ -15,12 +15,14 @@ import FeaturesSection from "@/components/home/FeaturesSection";
 import MobileStickyCTA from "@/components/home/MobileStickyCTA";
 import MiniTestSection from "@/components/home/MiniTestSection";
 import { LandingMotion } from "@/components/home/Reveal";
+import BookPages from "@/components/home/BookPages";
 
 export default function HomePage() {
   return (
     <LandingMotion>
-      {/* Fonlar globals.css'dagi .landing-sections qoidasi bilan navbatlanadi */}
-      <div className="landing-sections">
+      {/* Fonlar globals.css'dagi .landing-sections qoidasi bilan navbatlanadi,
+          bo'limlar BookPages ichida kitob sahifasi kabi varaqlanadi */}
+      <BookPages>
         <HeroSection />
         <TestTypesSection />
         <MiniTestSection />
@@ -35,7 +37,7 @@ export default function HomePage() {
         <ClickPartnerSection />
         <FAQSection />
         <CTASection />
-      </div>
+      </BookPages>
       <MobileStickyCTA />
     </LandingMotion>
   );
