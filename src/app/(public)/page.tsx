@@ -12,6 +12,7 @@ import FAQSection from "@/components/home/FAQSection";
 import EventsSection from "@/components/home/EventsSection";
 import ClickPartnerSection from "@/components/home/ClickPartnerSection";
 import FeaturesSection from "@/components/home/FeaturesSection";
+import MobileStickyCTA from "@/components/home/MobileStickyCTA";
 import MiniTestSection from "@/components/home/MiniTestSection";
 import { LandingMotion } from "@/components/home/Reveal";
 
@@ -35,6 +36,7 @@ export default function HomePage() {
         <FAQSection />
         <CTASection />
       </div>
+      <MobileStickyCTA />
     </LandingMotion>
   );
 }

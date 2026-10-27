@@ -48,7 +48,7 @@ export function Footer() {
   };
 
   return (
-    <footer className="bg-gray-950 text-gray-400">
+    <footer id="site-footer" className="bg-gray-950 text-gray-400">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12">
         <div className="grid grid-cols-2 gap-8 sm:grid-cols-4 mb-10">
           {/* Brand */}
