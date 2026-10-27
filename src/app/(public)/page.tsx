@@ -11,6 +11,7 @@ import HowItWorksSection from "@/components/home/HowItWorksSection";
 import FAQSection from "@/components/home/FAQSection";
 import EventsSection from "@/components/home/EventsSection";
 import ClickPartnerSection from "@/components/home/ClickPartnerSection";
+import FeaturesSection from "@/components/home/FeaturesSection";
 import MiniTestSection from "@/components/home/MiniTestSection";
 import { LandingMotion } from "@/components/home/Reveal";
 
@@ -23,6 +24,7 @@ export default function HomePage() {
         <TestTypesSection />
         <MiniTestSection />
         <HowItWorksSection />
+        <FeaturesSection />
         <SocialMediaSection />
         <SuccessStoriesSection />
         <TeachersSection />
