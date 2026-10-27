@@ -5,6 +5,7 @@ import { useQuery } from "@apollo/client/react";
 import { CalendarDays, MessageCircle, ChevronLeft, ChevronRight } from "lucide-react";
 import { GET_EVENTS } from "@/lib/graphql/content";
 import { cn } from "@/lib/utils";
+import { imgSrc } from "@/lib/media";
 
 interface Event {
   id: string;
@@ -19,10 +20,6 @@ interface Event {
 interface EventsData {
   getEvents: Event[];
 }
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL?.replace("/graphql", "") ?? "http://localhost:4000";
-const imgSrc = (path?: string | null) =>
-  !path ? "" : path.startsWith("http") ? path : `${API_BASE}${path}`;
 
 const DURATION = 3000;
 const TICK = 16;

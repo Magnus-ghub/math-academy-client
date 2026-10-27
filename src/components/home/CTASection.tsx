@@ -10,7 +10,7 @@ export default function CTASection() {
           Bugun boshlang — bepul!
         </h2>
         <p className="text-primary-foreground/80 text-lg mb-8 max-w-xl mx-auto">
-          Minglab talabalar bilan birga o'qing va imtihonda yuqori natija qozonin.
+          Minglab talabalar bilan birga o'qing va imtihonda yuqori natija qozoning.
         </p>
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
           <Link href="/login">

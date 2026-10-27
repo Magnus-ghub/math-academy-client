@@ -4,14 +4,7 @@ import { useRef } from "react";
 import { useQuery } from "@apollo/client/react";
 import { ChevronLeft, ChevronRight, UserCircle, Star } from "lucide-react";
 import { GET_TEACHERS } from "@/lib/graphql/content";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL?.replace("/graphql", "") ?? "http://localhost:4000";
-
-const imgSrc = (path?: string | null) => {
-  if (!path) return "";
-  if (path.startsWith("http")) return path;
-  return `${API_BASE}${path}`;
-};
+import { imgSrc } from "@/lib/media";
 
 interface Teacher {
   id: string;

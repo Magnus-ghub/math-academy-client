@@ -2,16 +2,9 @@
 
 import { useEffect, useRef } from "react";
 import { useQuery } from "@apollo/client/react";
-import { ChevronLeft, ChevronRight, Trophy, Award } from "lucide-react";
+import { ChevronLeft, ChevronRight, Award } from "lucide-react";
 import { GET_SUCCESS_STORIES } from "@/lib/graphql/content";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL?.replace("/graphql", "") ?? "http://localhost:4000";
-
-const imgSrc = (path?: string | null) => {
-  if (!path) return "";
-  if (path.startsWith("http")) return path;
-  return `${API_BASE}${path}`;
-};
+import { imgSrc } from "@/lib/media";
 
 interface Story {
   id: string;
@@ -65,6 +58,8 @@ export default function SuccessStoriesSection() {
     el.scrollBy({ left: dir === "right" ? cardWidth + 16 : -(cardWidth + 16), behavior: "smooth" });
   };
 
+  if (!loading && stories.length === 0) return null;
+
   return (
     <section className="py-20 bg-muted/30 overflow-hidden">
       <div className="container mx-auto px-4">
@@ -104,11 +99,6 @@ export default function SuccessStoriesSection() {
             {[...Array(4)].map((_, i) => (
               <div key={i} className="shrink-0 w-56 md:w-64 rounded-2xl bg-muted animate-pulse" style={{ aspectRatio: "210/297" }} />
             ))}
-          </div>
-        ) : stories.length === 0 ? (
-          <div className="text-center py-16 text-muted-foreground">
-            <Award className="w-12 h-12 mx-auto mb-3 opacity-20" />
-            <p>Hozircha natijalar yo'q</p>
           </div>
         ) : (
           <>

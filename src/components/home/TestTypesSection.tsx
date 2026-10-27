@@ -46,7 +46,7 @@ export default function TestTypesSection() {
           <h2 className="text-2xl md:text-4xl font-bold mb-2 md:mb-4">
             Test turlari
           </h2>
-          <p className="text-muted-foreground text-sm md:text-lg max-w-3xl mx-auto hidden sm:block whitespace-nowrap">
+          <p className="text-muted-foreground text-sm md:text-lg max-w-3xl mx-auto hidden sm:block">
             Qaysi imtihonga tayyorlanayotgan bo'lsangiz — bizda siz uchun maxsus testlar bor
           </p>
         </div>
@@ -66,7 +66,7 @@ export default function TestTypesSection() {
                   <p className="text-muted-foreground text-xs md:text-sm mb-3 md:mb-4 leading-relaxed hidden sm:block">
                     {type.description}
                   </p>
-                  {count !== null && (
+                  {!!count && (
                     <span className={`text-[10px] md:text-xs font-semibold px-2 py-1 md:px-3 rounded-full ${style.badge}`}>
                       {formatCount(count)} test
                     </span>

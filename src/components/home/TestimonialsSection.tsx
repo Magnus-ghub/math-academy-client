@@ -3,6 +3,7 @@
 import { useQuery } from "@apollo/client/react";
 import { Star, Quote } from "lucide-react";
 import { GET_PUBLIC_COMMENTS } from "@/lib/graphql/comment";
+import { imgSrc } from "@/lib/media";
 
 interface PublicComment {
   id: string;
@@ -66,7 +67,7 @@ export default function TestimonialsSection() {
                 <div className="flex items-center gap-2.5 pt-3 border-t border-border/60">
                   <div className="w-8 h-8 rounded-full bg-primary/15 flex items-center justify-center text-primary font-bold text-xs shrink-0 overflow-hidden">
                     {c.userImage ? (
-                      <img src={c.userImage} alt={c.userName ?? ""} className="w-full h-full object-cover" />
+                      <img src={imgSrc(c.userImage)} alt={c.userName ?? ""} className="w-full h-full object-cover" />
                     ) : (
                       (c.userName?.[0] ?? "U").toUpperCase()
                     )}
