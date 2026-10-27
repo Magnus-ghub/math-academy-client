@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { BookOpen, Star } from "lucide-react";
+import HeroFloatingCards from "./HeroFloatingCards";
 
 export default function HeroBookVisual() {
   return (
@@ -20,6 +21,9 @@ export default function HeroBookVisual() {
 
       {/* Small floating dot */}
       <div className="absolute bottom-28 -left-5 w-3.5 h-3.5 rounded-full bg-primary/40 shadow-md hidden lg:block" />
+
+      {/* Platforma kartalari — kitob o'lchamiga tegmaydi, ustidan absolute joylashadi */}
+      <HeroFloatingCards />
 
       {/* Pedestal platform */}
       <div className="absolute bottom-3 w-60 h-12 rounded-full bg-card/80 dark:bg-card/50 border border-border/60 backdrop-blur-sm shadow-[0_18px_36px_-12px_rgba(0,0,0,0.18)] pointer-events-none" />

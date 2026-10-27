@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Users, Star, CheckCircle, TrendingUp, Trophy } from "lucide-react";
 import HeroBookVisual from "./HeroBookVisual";
 import HeroBackground from "../HeroBackground";
+import CountUp from "./CountUp";
 
 const stats = [
   { value: "50K+", label: "Obunachi", icon: Users, color: "text-primary bg-primary/12" },
@@ -80,7 +81,7 @@ export default function HeroSection() {
                     <Icon className="w-4.5 h-4.5" />
                   </div>
                   <div className="text-left">
-                    <div className="text-lg font-black text-foreground leading-none">{value}</div>
+                    <div className="text-lg font-black text-foreground leading-none"><CountUp value={value} /></div>
                     <div className="text-[11px] text-muted-foreground mt-1">{label}</div>
                   </div>
                 </div>
